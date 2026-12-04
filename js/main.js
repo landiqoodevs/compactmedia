@@ -38,7 +38,7 @@
   const sec = (h, t) => t ? `<h4>${h}</h4><p>${esc(t)}</p>` : "";
 
   // Work
-  let projects = [], cat = "All";
+  let projects = [], cat = "All", curImgs = [];
   const fl = $("#fl"), gr = $("#gr");
   const drawWork = () => {
     const list = projects.map((p, k) => [p, k]).filter(([p]) => cat == "All" || p.category == cat);
@@ -46,11 +46,12 @@
   };
   gr.addEventListener("click", e => {
     const a = e.target.closest(".pj"); if (!a) return; e.preventDefault(); const p = projects[+a.dataset.k];
-    const imgs = p.demo ? [p.cover, p.cover, p.cover] : [p.cover, ...(p.images || [])].filter(Boolean);
-    db.innerHTML = `<div class="tag">${esc(p.category)}${p.demo ? " · DEMO" : ""}</div><h3>${esc(p.title)}</h3><div class="gal">${imgs.map(i => `<i style="background:${bg(i)}"></i>`).join("")}</div>${sec("Client", p.client)}${sec("Overview", p.description)}${sec("Details", p.fullDescription)}${sec("Services", (p.services || []).join(", "))}${sec("Challenge", p.challenge)}${sec("Strategy", p.strategy)}${sec("Execution", p.execution)}${sec("Outcome", p.outcome)}${p.videoUrl ? `<p style="margin-top:18px"><a class="btn ghost" href="${esc(p.videoUrl)}" target="_blank" rel="noopener noreferrer">Watch video ↗</a></p>` : ""}${p.projectUrl ? `<p style="margin-top:14px"><a class="btn ghost" href="${esc(p.projectUrl)}" target="_blank" rel="noopener noreferrer">Visit project ↗</a></p>` : ""}<p style="margin-top:26px"><a class="btn" href="#contact" id="dgo">Start a similar project</a></p>`;
+    const imgs = p.demo ? [p.cover, p.cover, p.cover] : [p.cover, ...(p.images || [])].filter(Boolean); curImgs = imgs;
+    db.innerHTML = `<div class="tag">${esc(p.category)}${p.demo ? " · DEMO" : ""}</div><h3>${esc(p.title)}</h3><div class="gal">${imgs.map((i, k) => /^https?:/.test(i) ? `<button type="button" class="gt" data-g="${k}" aria-label="View image ${k + 1} larger" style="background:${bg(i)}"></button>` : `<i style="background:${bg(i)}"></i>`).join("")}</div>${imgs.some(i => /^https?:/.test(i)) ? '<p class="hint" style="font-size:.8rem;margin:8px 0 0">Tap an image to enlarge and zoom.</p>' : ""}${sec("Client", p.client)}${sec("Overview", p.description)}${sec("Details", p.fullDescription)}${sec("Services", (p.services || []).join(", "))}${sec("Challenge", p.challenge)}${sec("Strategy", p.strategy)}${sec("Execution", p.execution)}${sec("Outcome", p.outcome)}${p.videoUrl ? `<p style="margin-top:18px"><a class="btn ghost" href="${esc(p.videoUrl)}" target="_blank" rel="noopener noreferrer">Watch video ↗</a></p>` : ""}${p.projectUrl ? `<p style="margin-top:14px"><a class="btn ghost" href="${esc(p.projectUrl)}" target="_blank" rel="noopener noreferrer">Visit project ↗</a></p>` : ""}<p style="margin-top:26px"><a class="btn" href="#contact" id="dgo">Start a similar project</a></p>`;
     det.showModal();
   });
   db.addEventListener("click", e => { if (e.target.id == "dgo") det.close() });
+  db.addEventListener("click", e => { const g = e.target.closest(".gt"); if (g) CMLightbox.open(curImgs, +g.dataset.g); const z = e.target.closest(".fimg"); if (z) CMLightbox.open([z.src]) });
   const buildFilters = () => { const cats = ["All", ...new Set(projects.map(p => p.category).filter(Boolean))]; if (!cats.includes(cat)) cat = "All"; fl.innerHTML = cats.map(c => `<button class="${c == cat ? "on" : ""}">${esc(c)}</button>`).join("") };
   fl.onclick = e => { if (e.target.tagName != "BUTTON") return; $$("#fl button").forEach(b => b.classList.remove("on")); e.target.classList.add("on"); cat = e.target.textContent; drawWork() };
   const loadWork = () => { gr.innerHTML = '<p class="loadmsg">Loading work…</p>'; API.getProjects().then(r => { projects = r; buildFilters(); drawWork() }).catch(() => { gr.innerHTML = '<div class="empty-t" style="grid-column:1/-1"><h3>We couldn’t load our work right now.</h3><button class="btn" id="rw">Try again</button></div>'; $("#rw").onclick = loadWork }) };
