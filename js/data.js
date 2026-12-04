@@ -1,5 +1,5 @@
 /* Content data. Shapes match the API contract in README.md.
-   Items with demo:true are clearly labelled DEMO on the page. Delete them (or set API_BASE_URL) for real content. */
+   Items with demo:true are clearly labelled DEMO on the page. Delete them (or set SUPABASE_URL) for real content. */
 window.CM_DATA = {
   services: [
     { name: "Paid Advertising", desc: "Digital paid advertising solutions designed to reach the right audience and support business growth." },
@@ -19,5 +19,9 @@ window.CM_DATA = {
     { id: "t1", name: "Demo Client", business: "Demo Business", service: "Social Media Marketing", rating: 5, text: "Sample testimonial. This is where a featured client review will appear in large type.", date: "", avatar: "", featured: true, published: true, demo: true },
     { id: "t2", name: "Demo Name", business: "Demo Business", service: "Google Ads", rating: 5, text: "Sample supporting review for layout preview only.", date: "", avatar: "", featured: false, published: true, demo: true },
     { id: "t3", name: "Demo Name", business: "", service: "SEO", rating: 4, text: "Another sample review showing how several reviews sit together.", date: "", avatar: "", featured: false, published: true, demo: true }
+  ],
+  feedback: [
+    { id: "f1", name: "Demo Customer", business: "Demo Shop", service: "Google Ads", rating: 5, text: "Sample customer feedback for layout preview only.", image: "", date: "", demo: true },
+    { id: "f2", name: "Demo Customer 2", business: "", service: "SEO", rating: 4, text: "Another sample customer feedback to preview the grid.", image: "", date: "", demo: true }
   ]
 };

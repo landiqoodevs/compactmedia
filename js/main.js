@@ -2,7 +2,7 @@
   const C = window.CM_CONFIG, D = window.CM_DATA, API = window.CM_API;
   const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const bg = c => /^(https?:|assets\/|\/)/.test(c || "") ? `url("${esc(c)}") center/cover` : (c || "#155EEF");
+  const bg = c => /^(https?:|assets\/|\/)/.test(c || "") ? `url('${esc(c)}') center/cover` : (c || "#155EEF");
   const stars = n => "★".repeat(n) + "☆".repeat(5 - n);
 
   // Instagram icon links (only social link on the site)
@@ -46,14 +46,14 @@
   };
   gr.addEventListener("click", e => {
     const a = e.target.closest(".pj"); if (!a) return; e.preventDefault(); const p = projects[+a.dataset.k];
-    const imgs = (p.images && p.images.length ? p.images : [p.cover, p.cover, p.cover]);
-    db.innerHTML = `<div class="tag">${esc(p.category)}${p.demo ? " · DEMO" : ""}</div><h3>${esc(p.title)}</h3><div class="gal">${imgs.map(i => `<i style="background:${bg(i)}"></i>`).join("")}</div>${sec("Client", p.client)}${sec("Overview", p.description)}${sec("Challenge", p.challenge)}${sec("Strategy", p.strategy)}${sec("Execution", p.execution)}${sec("Outcome", p.outcome)}${p.videoUrl ? `<p style="margin-top:18px"><a class="btn ghost" href="${esc(p.videoUrl)}" target="_blank" rel="noopener noreferrer">Watch video ↗</a></p>` : ""}<p style="margin-top:26px"><a class="btn" href="#contact" id="dgo">Start a similar project</a></p>`;
+    const imgs = p.demo ? [p.cover, p.cover, p.cover] : [p.cover, ...(p.images || [])].filter(Boolean);
+    db.innerHTML = `<div class="tag">${esc(p.category)}${p.demo ? " · DEMO" : ""}</div><h3>${esc(p.title)}</h3><div class="gal">${imgs.map(i => `<i style="background:${bg(i)}"></i>`).join("")}</div>${sec("Client", p.client)}${sec("Overview", p.description)}${sec("Details", p.fullDescription)}${sec("Services", (p.services || []).join(", "))}${sec("Challenge", p.challenge)}${sec("Strategy", p.strategy)}${sec("Execution", p.execution)}${sec("Outcome", p.outcome)}${p.videoUrl ? `<p style="margin-top:18px"><a class="btn ghost" href="${esc(p.videoUrl)}" target="_blank" rel="noopener noreferrer">Watch video ↗</a></p>` : ""}${p.projectUrl ? `<p style="margin-top:14px"><a class="btn ghost" href="${esc(p.projectUrl)}" target="_blank" rel="noopener noreferrer">Visit project ↗</a></p>` : ""}<p style="margin-top:26px"><a class="btn" href="#contact" id="dgo">Start a similar project</a></p>`;
     det.showModal();
   });
   db.addEventListener("click", e => { if (e.target.id == "dgo") det.close() });
-  ["All", ...D.categories].forEach((c, i) => fl.insertAdjacentHTML("beforeend", `<button class="${i ? "" : "on"}">${c}</button>`));
+  const buildFilters = () => { const cats = ["All", ...new Set(projects.map(p => p.category).filter(Boolean))]; if (!cats.includes(cat)) cat = "All"; fl.innerHTML = cats.map(c => `<button class="${c == cat ? "on" : ""}">${esc(c)}</button>`).join("") };
   fl.onclick = e => { if (e.target.tagName != "BUTTON") return; $$("#fl button").forEach(b => b.classList.remove("on")); e.target.classList.add("on"); cat = e.target.textContent; drawWork() };
-  const loadWork = () => { gr.innerHTML = '<p class="loadmsg">Loading work…</p>'; API.getProjects().then(r => { projects = r; drawWork() }).catch(() => { gr.innerHTML = '<div class="empty-t" style="grid-column:1/-1"><h3>We couldn’t load our work right now.</h3><button class="btn" id="rw">Try again</button></div>'; $("#rw").onclick = loadWork }) };
+  const loadWork = () => { gr.innerHTML = '<p class="loadmsg">Loading work…</p>'; API.getProjects().then(r => { projects = r; buildFilters(); drawWork() }).catch(() => { gr.innerHTML = '<div class="empty-t" style="grid-column:1/-1"><h3>We couldn’t load our work right now.</h3><button class="btn" id="rw">Try again</button></div>'; $("#rw").onclick = loadWork }) };
   loadWork();
 
   // Testimonials
@@ -74,7 +74,21 @@
   const showT = i => { const t = tests[i]; db.innerHTML = `<div class="tag">Client review${t.demo ? " · DEMO" : ""}</div>${t.rating ? `<div class="st" style="margin-top:14px">${stars(t.rating)}</div>` : ""}<h3 style="font-size:1.5rem;line-height:1.3;letter-spacing:-.01em">“${esc(t.text)}”</h3><h4>${esc(t.name)}</h4><p>${[t.business, t.service, t.date].filter(Boolean).map(esc).join(" · ")}</p>`; det.showModal() };
   tbox.addEventListener("click", e => { const d = e.target.closest("[data-dir]"); if (d) { const tr = $("#tr"), rm = matchMedia("(prefers-reduced-motion: reduce)").matches; tr.scrollBy({ left: +d.dataset.dir * (tr.clientWidth * .8), behavior: rm ? "auto" : "smooth" }); return } const q = e.target.closest("[data-t]"); if (q) showT(+q.dataset.t) });
   tbox.addEventListener("keydown", e => { const q = e.target.closest("[data-t]"); if (q && (e.key == "Enter" || e.key == " ")) { e.preventDefault(); showT(+q.dataset.t) } });
-  API.getTestimonials().then(r => { tests = r; drawT() }).catch(() => { tbox.innerHTML = '<div class="empty-t"><h3>Reviews are unavailable right now.</h3></div>' });
+  const loadT = () => API.getTestimonials().then(r => { tests = r; drawT() }).catch(() => { tbox.innerHTML = '<div class="empty-t"><h3>Testimonials are unavailable right now.</h3></div>' });
+  loadT();
+  // Customer feedback (approved reviews only)
+  let fbs = []; const fbox = $("#fbox");
+  const drawF = () => {
+    if (!fbs.length) { fbox.innerHTML = `<div class="empty-t"><h3>Every great partnership has a story.<br>Be the first to share yours.</h3><button class="btn" data-review>Share your experience</button></div>`; return }
+    fbox.innerHTML = `<div class="fg">${fbs.slice(0, 9).map((t, i) => `<article class="tc" tabindex="0" role="button" data-f="${i}">${t.demo ? '<span class="demo">DEMO</span>' : ""}${t.rating ? `<div class="st" aria-label="${t.rating} out of 5 stars">${stars(t.rating)}</div>` : ""}<p>${esc(t.text)}</p>${who(t)}</article>`).join("")}</div><div class="tm"><button class="btn" data-review>Share your experience</button></div>`;
+  };
+  const showF = i => { const t = fbs[i]; db.innerHTML = `<div class="tag">Customer feedback${t.demo ? " · DEMO" : ""}</div>${t.rating ? `<div class="st" style="margin-top:14px">${stars(t.rating)}</div>` : ""}<h3 style="font-size:1.4rem;line-height:1.35;letter-spacing:-.01em;margin-top:12px">${esc(t.text)}</h3>${t.image ? `<img class="fimg" src="${esc(t.image)}" alt="Image shared by ${esc(t.name)}" loading="lazy">` : ""}<h4>${esc(t.name)}</h4><p>${[t.business, t.service, t.date ? new Date(t.date).toLocaleDateString() : ""].filter(Boolean).map(esc).join(" · ")}</p>`; det.showModal() };
+  fbox.addEventListener("click", e => { const q = e.target.closest("[data-f]"); if (q) showF(+q.dataset.f) });
+  fbox.addEventListener("keydown", e => { const q = e.target.closest("[data-f]"); if (q && (e.key == "Enter" || e.key == " ")) { e.preventDefault(); showF(+q.dataset.f) } });
+  const loadF = () => API.getFeedback().then(r => { fbs = r; drawF() }).catch(() => { fbox.innerHTML = '<div class="empty-t"><h3>Customer feedback is unavailable right now.</h3></div>' });
+  loadF();
+  // Pick up newly published content when the visitor returns to the tab (no rebuild or redeploy needed)
+  let last = Date.now(); document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - last > 60000) { last = Date.now(); loadWork(); loadT(); loadF() } });
 
   // Forms
   const say = (el, t, c) => { el.className = "msg " + c; el.textContent = t };
@@ -103,13 +117,15 @@
   let rb = false;
   rf.onsubmit = async e => {
     e.preventDefault(); if (rb) return; const m = $("#rm"), f = rf, v = n => f.elements[n].value.trim();
-    if (f.elements.website.value) return; // honeypot
+    if (f.elements.website.value) return; // honeypot: bots fill this hidden field
     if (v("name").length < 2 || !r || v("text").length < 10 || !f.elements.consent.checked) return say(m, "Please add your name, a star rating, a review (10+ characters) and tick the consent box.", "er");
-    const file = f.elements.avatar.files[0];
-    if (file && (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 2e6)) return say(m, "Profile photo must be a JPG, PNG or WebP under 2 MB.", "er");
-    const fd = new FormData(f); fd.set("rating", r); fd.delete("website");
+    if (v("email") && !/^\S+@\S+\.\S+$/.test(v("email"))) return say(m, "That email address doesn’t look right.", "er");
+    const file = f.elements.image.files[0];
+    if (file && (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 2e6)) return say(m, "Photo must be a JPG, PNG or WebP under 2 MB.", "er");
+    let lastSent = 0; try { lastSent = +localStorage.getItem("cm_fb_ts") || 0 } catch (_) { }
+    if (Date.now() - lastSent < 60000) return say(m, "Please wait a minute before sending another review.", "er");
     rb = true; const b = f.querySelector("button[type=submit]"); b.disabled = true; b.textContent = "Submitting…"; say(m, "", "");
-    try { await API.submitReview(fd); f.hidden = true; $("#rs").hidden = false; f.reset(); r = 0;[...st.children].forEach(x => x.classList.remove("on")) }
+    try { await API.submitFeedback({ name: v("name"), business: v("business"), email: v("email"), rating: r, service: f.elements.service.value, text: v("text"), file }); try { localStorage.setItem("cm_fb_ts", Date.now()) } catch (_) { } f.hidden = true; $("#rs").hidden = false; f.reset(); r = 0;[...st.children].forEach(x => x.classList.remove("on")) }
     catch (err) { say(m, err.message == "not_configured" ? "Review submission isn’t connected yet. Please try again soon." : "Something went wrong. Please try again.", "er") }
     rb = false; b.disabled = false; b.textContent = "Submit my review";
   };

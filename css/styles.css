@@ -119,3 +119,5 @@ input[aria-invalid=true],textarea[aria-invalid=true],select[aria-invalid=true]{b
 .tc:hover{border-color:var(--ele)}.tc p{color:var(--w);margin:0;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .tf .demo,.tc .demo{top:14px;right:14px}.tc .au{margin-top:auto}.tc .av{width:40px;height:40px;font-size:.9rem}
 .tm{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:30px}
+
+.fg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:16px;margin-top:40px}.fg .tc{flex:none}.fimg{max-width:100%;max-height:260px;border-radius:12px;margin-top:16px;display:block}
